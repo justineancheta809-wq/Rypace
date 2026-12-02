@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · Run Your Own Pace</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👟</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000B3D;--green:#06332F;--lime:#9DFF0F;--cyan:#0FC0E0;--panel:#151A22;--field:#0C1117;--line:#27303B;--muted:#9AA4B2;--red:#FF5C5C;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font-family:Outfit,system-ui,sans-serif}
+a{color:inherit}
+[hidden]{display:none!important}
+button{font:inherit;cursor:pointer}
+.top{background:var(--green);height:70px;display:flex;align-items:center;gap:16px;padding:0 24px}
+.top .hm{font-weight:800;font-size:26px;color:var(--lime);text-decoration:none}
+.top .tag{font-weight:700;font-size:14px;letter-spacing:.12em;color:var(--muted)}
+.top .sp{flex:1}
+.top .who{font-weight:500;color:var(--muted)}
+.btn{border:0;border-radius:16px;height:36px;padding:0 16px;font-weight:700;font-size:15px;color:#001;background:var(--lime)}
+.btn.c{background:var(--cyan)} .btn.r{background:var(--red);color:#fff} .btn.g{background:#2a3340;color:#fff}
+.btn.sm{height:30px;padding:0 12px;font-size:13px;border-radius:12px}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 20px 60px}
+.tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.tabs button{background:var(--panel);color:#fff;border:1px solid var(--line);border-radius:18px;height:38px;padding:0 20px;font-weight:700}
+.tabs button.on{background:var(--lime);color:#001;border-color:var(--lime)}
+.bar{display:flex;gap:10px;margin-bottom:14px;align-items:center;flex-wrap:wrap}
+.bar h2{margin:0 auto 0 0;font-size:24px}
+input,select,textarea{background:var(--field);color:#fff;border:1px solid var(--line);border-radius:10px;height:38px;padding:0 12px;font:500 15px Outfit,sans-serif;width:100%}
+textarea{height:90px;padding:10px 12px;resize:vertical}
+.bar input{width:220px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.act{white-space:nowrap;text-align:right}
+td.act .btn{margin-left:6px}
+.pill{display:inline-block;border-radius:10px;padding:2px 10px;font-size:12px;font-weight:700;background:#2a3340}
+.pill.admin{background:var(--lime);color:#001}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+.thumb{width:40px;height:40px;border-radius:8px;object-fit:contain;background:#fff;vertical-align:middle;margin-right:10px}
+.muted{color:var(--muted)}
+/* login + modal */
+.center{min-height:calc(100vh - 70px);display:flex;align-items:center;justify-content:center;padding:20px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px;width:100%;max-width:400px}
+.box h2{margin:0 0 6px;font-size:26px}
+.box p{margin:0 0 18px;color:var(--muted)}
+label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:12px 0 5px}
+.err{color:var(--red);font-weight:500;min-height:20px;margin-top:10px;font-size:14px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
+.ov[hidden]{display:none}
+.ov .box{max-height:90vh;overflow:auto;max-width:460px}
+.row2{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--lime);color:#001;font-weight:700;padding:10px 20px;border-radius:20px;z-index:20}
+.toast.bad{background:var(--red);color:#fff}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="hm" href="/">RUN</a><span class="tag">ADMIN</span><span class="sp"></span>
+  <span class="who" id="who"></span>
+  <a class="btn c" href="/" style="text-decoration:none;display:inline-flex;align-items:center">View shop</a>
+  <button class="btn g" id="out" hidden onclick="logout()">Logout</button>
+</div>
+
+<!-- LOGIN -->
+<div class="center" id="login" hidden>
+  <div class="box">
+    <h2>Admin login</h2><p>Only admin accounts can open this page.</p>
+    <label>Email</label><input id="em" type="email" autocomplete="username">
+    <label>Password</label><input id="pw" type="password" autocomplete="current-password">
+    <div class="err" id="lerr"></div>
+    <div class="row2"><button class="btn" onclick="doLogin()">Login</button></div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="wrap" id="app" hidden>
+  <div class="tabs" id="tabs">
+    <button data-t="users" class="on">Users</button><button data-t="products">Products</button><button data-t="orders">Orders</button>
+  </div>
+  <div id="view"></div>
+</div>
+
+<!-- FORM MODAL -->
+<div class="ov" id="ov" hidden onclick="if(event.target===this)closeForm()">
+  <div class="box"><h2 id="ft"></h2><div id="ff"></div><div class="err" id="ferr"></div>
+    <div class="row2"><button class="btn g" onclick="closeForm()">Cancel</button><button class="btn" id="fok">Save</button></div></div>
+</div>
+
+<script>
+var token = localStorage.getItem('rt') || '', me = null, tab = 'users', cache = { users: [], products: [], orders: [] }, query = '';
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function peso(n) { return '₱' + Number(n || 0).toLocaleString('en-US'); }
+function day(d) { return d ? new Date(d).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }) : ''; }
+function toast(m, bad) { var t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2400); }
+
+function api(path, opt) {
+  opt = opt || {}; opt.headers = { 'Content-Type': 'application/json' };
+  if (token) opt.headers.Authorization = 'Bearer ' + token;
+  if (opt.body && typeof opt.body !== 'string') opt.body = JSON.stringify(opt.body);
+  return fetch('/api' + path, opt).then(function (r) {
+    return r.json().then(function (d) {
+      if (!r.ok) { var e = new Error(d.error || d.message || 'Something went wrong'); e.errors = d.errors; throw e; }
+      return d;
+    });
+  });
+}
+function errText(e) { return e.errors ? Object.keys(e.errors).map(function (k) { return e.errors[k]; }).join(' ') : e.message; }
+
+/* ---------- login ---------- */
+function show(which) { $('login').hidden = which !== 'login'; $('app').hidden = which !== 'app'; $('out').hidden = which !== 'app'; }
+function start() {
+  if (!token) { show('login'); return; }
+  api('/auth/me').then(function (u) {
+    if (u.role !== 'admin') { logout(true); $('lerr').textContent = 'That account is not an admin.'; return; }
+    me = u; $('who').textContent = u.name + ' (admin)'; show('app'); render();
+  }).catch(function () { logout(true); });
+}
+function doLogin() {
+  api('/auth/login', { method: 'POST', body: { email: $('em').value.trim(), password: $('pw').value } }).then(function (r) {
+    if (r.user.role !== 'admin') { $('lerr').textContent = 'That account is not an admin.'; return; }
+    token = r.token; localStorage.setItem('rt', token); localStorage.setItem('ru', JSON.stringify(r.user)); $('pw').value = ''; $('lerr').textContent = ''; start();
+  }).catch(function (e) { $('lerr').textContent = errText(e); });
+}
+function logout(quiet) {
+  token = ''; me = null; localStorage.removeItem('rt'); localStorage.removeItem('ru'); $('who').textContent = ''; show('login');
+  if (quiet !== true) $('lerr').textContent = '';
+}
+['em', 'pw'].forEach(function (id) { $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); }); });
+
+/* ---------- tabs ---------- */
+$('tabs').onclick = function (e) {
+  var t = e.target.getAttribute && e.target.getAttribute('data-t'); if (!t) return;
+  tab = t; query = ''; document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b === e.target); }); render();
+};
+function render() {
+  var path = tab === 'users' ? '/users' : tab === 'products' ? '/products' : '/orders';
+  api(path).then(function (d) {
+    cache[tab] = Array.isArray(d) ? d : (d.users || d.products || []);
+    draw();
+  }).catch(function (e) { if (/log in|Admin only/i.test(e.message)) logout(); else $('view').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
+}
+function search() { query = $('q').value; draw(true); }
+function draw(keepFocus) {
+  var v = tab === 'users' ? usersView() : tab === 'products' ? productsView() : ordersView();
+  $('view').innerHTML = v;
+  var q = $('q'); if (q && keepFocus) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+}
+function match(s) { return !query || s.toLowerCase().indexOf(query.toLowerCase()) > -1; }
+function bar(title, addLabel) {
+  return '<div class="bar"><h2>' + title + '</h2><input id="q" placeholder="Search..." value="' + esc(query) + '" oninput="search()">' +
+    (addLabel ? '<button class="btn" onclick="openAdd()">+ ' + addLabel + '</button>' : '') + '</div>';
+}
+
+/* ---------- USERS ---------- */
+function usersView() {
+  var list = cache.users.filter(function (u) { return match(u.name + ' ' + u.email + ' ' + u.role); });
+  return bar('Users (' + list.length + ')', 'Add user') + '<div class="card"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Created</th><th></th></tr></thead><tbody>' +
+    (list.length ? list.map(function (u) {
+      return '<tr><td><b>' + esc(u.name) + '</b>' + (u.id === me.id ? ' <span class="muted">(you)</span>' : '') + '</td><td>' + esc(u.email) + '</td><td><span class="pill ' + esc(u.role) + '">' + esc(u.role) + '</span></td><td class="muted">' + day(u.createdAt) +
+        '</td><td class="act"><button class="btn c sm" onclick="openEdit(\'' + u.id + '\')">Edit</button><button class="btn r sm" onclick="del(\'' + u.id + '\')">Delete</button></td></tr>';
+    }).join('') : '<tr><td colspan="5" class="empty">No users found.</td></tr>') + '</tbody></table></div>';
+}
+
+/* ---------- PRODUCTS ---------- */
+function productsView() {
+  var list = cache.products.filter(function (p) { return match(p.name + ' ' + p.cat + ' ' + p.slug); });
+  return bar('Products (' + list.length + ')', 'Add product') + '<div class="card"><table><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Slug</th><th></th></tr></thead><tbody>' +
+    (list.length ? list.map(function (p) {
+      return '<tr><td><b>' + esc(p.name) + '</b></td><td>' + esc(p.cat) + '</td><td>' + (p.price ? peso(p.price) : '<span class="muted">' + esc(p.priceText || 'no price') + '</span>') + '</td><td class="muted">' + esc(p.slug) +
+        '</td><td class="act"><button class="btn c sm" onclick="openEdit(\'' + esc(p.slug) + '\')">Edit</button><button class="btn r sm" onclick="del(\'' + esc(p.slug) + '\')">Delete</button></td></tr>';
+    }).join('') : '<tr><td colspan="5" class="empty">No products found.</td></tr>') + '</tbody></table></div>';
+}
+
+/* ---------- ORDERS ---------- */
+var STATUS = ['Placed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'];
+function ordersView() {
+  var list = cache.orders.filter(function (o) { return match(o.orderNo + ' ' + (o.delivery && o.delivery.fullName) + ' ' + o.status); });
+  return bar('Orders (' + list.length + ')') + '<div class="card"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>' +
+    (list.length ? list.map(function (o) {
+      var d = o.delivery || {};
+      return '<tr><td><b>' + esc(o.orderNo) + '</b></td><td>' + esc(d.fullName) + '<div class="muted">' + esc(d.city) + '</div></td><td>' +
+        o.items.map(function (i) { return esc(i.name) + ' × ' + i.qty; }).join('<br>') + '</td><td>' + peso(o.total) + '</td><td class="muted">' + day(o.date) + '</td><td><select onchange="setStatus(\'' + o.id + '\',this.value)" style="width:130px">' +
+        STATUS.map(function (s) { return '<option' + (s === o.status ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></td><td class="act"><button class="btn r sm" onclick="del(\'' + o.id + '\')">Delete</button></td></tr>';
+    }).join('') : '<tr><td colspan="7" class="empty">No orders yet.</td></tr>') + '</tbody></table></div>';
+}
+function setStatus(id, status) {
+  api('/orders/' + id + '/status', { method: 'PUT', body: { status: status } }).then(function () { toast('Status updated'); render(); }).catch(function (e) { toast(errText(e), true); render(); });
+}
+
+/* ---------- add / edit form ---------- */
+var CATS = ['shoes', 'apparel', 'watches', 'gear', 'raceprep'], editing = null;
+function field(id, label, val, type, extra) { return '<label>' + label + '</label><input id="f_' + id + '" type="' + (type || 'text') + '" value="' + esc(val) + '" ' + (extra || '') + '>'; }
+function sel(id, label, opts, val) { return '<label>' + label + '</label><select id="f_' + id + '">' + opts.map(function (o) { return '<option' + (o === val ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>'; }
+function openAdd() { openForm(null); }
+function openEdit(id) {
+  var rec = cache[tab].filter(function (r) { return (r.id || r.slug) === id; })[0];
+  if (rec) openForm(rec);
+}
+function openForm(rec) {
+  editing = rec; var h = '';
+  if (tab === 'users') {
+    $('ft').textContent = rec ? 'Edit user' : 'Add user';
+    h = field('name', 'Name', rec ? rec.name : '') + field('email', 'Email', rec ? rec.email : '', 'email') +
+      field('password', rec ? 'New password (leave empty to keep)' : 'Password', '', 'password', 'autocomplete="new-password"') + sel('role', 'Role', ['user', 'admin'], rec ? rec.role : 'user');
+  } else if (tab === 'products') {
+    $('ft').textContent = rec ? 'Edit product' : 'Add product';
+    h = (rec ? '' : field('slug', 'Slug (unique, e.g. nike-pegasus)', '')) + field('name', 'Name', rec ? rec.name : '') + sel('cat', 'Category', CATS, rec ? rec.cat : 'shoes') +
+      field('price', 'Price (₱, 0 = coming soon)', rec ? rec.price : 0, 'number', 'min="0"') + field('priceText', 'Price text (optional, shown instead of the price)', rec ? rec.priceText || '' : '') +
+      field('note', 'Sale note (optional)', rec ? rec.note || '' : '') + '<label>Description</label><textarea id="f_desc">' + esc(rec ? rec.desc || '' : '') + '</textarea>';
+  } else return;
+  $('ff').innerHTML = h; $('ferr').textContent = ''; $('ov').hidden = false; $('fok').onclick = saveForm;
+  var f = $('ff').querySelector('input'); if (f) f.focus();
+}
+function closeForm() { $('ov').hidden = true; editing = null; }
+function val(id) { var e = $('f_' + id); return e ? e.value : undefined; }
+function saveForm() {
+  var body, path, method;
+  if (tab === 'users') {
+    body = { name: val('name').trim(), email: val('email').trim(), role: val('role') };
+    if (val('password')) body.password = val('password');
+    if (editing) { path = '/users/' + editing.id; method = 'PUT'; if (editing.id === me.id) delete body.role; }
+    else { path = '/users'; method = 'POST'; }
+  } else {
+    body = { name: val('name').trim(), cat: val('cat'), price: Number(val('price')) || 0, priceText: val('priceText').trim(), note: val('note').trim(), desc: val('desc').trim() };
+    if (editing) { path = '/products/' + encodeURIComponent(editing.slug); method = 'PUT'; }
+    else { body.slug = val('slug').trim(); path = '/products'; method = 'POST'; }
+  }
+  api(path, { method: method, body: body }).then(function () { closeForm(); toast(editing ? 'Saved' : 'Created'); render(); })
+    .catch(function (e) { $('ferr').textContent = errText(e); });
+}
+function del(id) {
+  var what = tab === 'users' ? 'this user' : tab === 'products' ? 'this product' : 'this order';
+  if (!confirm('Delete ' + what + '? This cannot be undone.')) return;
+  var path = tab === 'users' ? '/users/' : tab === 'products' ? '/products/' : '/orders/';
+  api(path + encodeURIComponent(id), { method: 'DELETE' }).then(function () {
+    toast('Deleted');
+    if (tab === 'users' && id === me.id) logout(); else render();
+  }).catch(function (e) { toast(errText(e), true); });
+}
+start();
+</script>
+</body>
+</html>
